@@ -1,19 +1,56 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'models.dart';
 
 class InventoryProvider extends ChangeNotifier {
-  final List<Product> _products = [
-    Product(id: '1', name: 'Dell Monitor', category: 'Electronics', quantity: 15, threshold: 5),
-    Product(id: '2', name: 'Logitech Mouse', category: 'Accessories', quantity: 0, threshold: 10),
-  ];
+  List<Product> _products = [];
+  List<StockUpdate> _history = [];
   
-  final List<StockUpdate> _history = [
-    StockUpdate(id: '1', productId: '1', productName: 'Dell Monitor', isStockIn: true, amount: 15, date: DateTime.now().subtract(const Duration(hours: 2))),
-  ];
+  final _box = Hive.box('sisr_box');
 
   String _searchQuery = '';
   String _selectedCategory = 'All';
   String _selectedStatus = 'Any';
+
+  InventoryProvider() {
+    _loadData();
+  }
+
+  void _loadData() {
+    // Load products
+    final prodsRaw = _box.get('products', defaultValue: []);
+    if (prodsRaw.isEmpty) {
+      // Default dummy data if empty
+      _products = [
+        Product(id: '1', name: 'Dell Monitor', category: 'Electronics', quantity: 15, threshold: 5),
+        Product(id: '2', name: 'Logitech Mouse', category: 'Accessories', quantity: 0, threshold: 10),
+      ];
+      _saveProducts();
+    } else {
+      _products = List.from(prodsRaw).map((e) => Product.fromMap(Map<dynamic, dynamic>.from(e))).toList();
+    }
+
+    // Load history
+    final histRaw = _box.get('history', defaultValue: []);
+    if (histRaw.isEmpty) {
+      _history = [
+        StockUpdate(id: '1', productId: '1', productName: 'Dell Monitor', isStockIn: true, amount: 15, date: DateTime.now().subtract(const Duration(hours: 2))),
+      ];
+      _saveHistory();
+    } else {
+      _history = List.from(histRaw).map((e) => StockUpdate.fromMap(Map<dynamic, dynamic>.from(e))).toList();
+    }
+    
+    notifyListeners();
+  }
+
+  void _saveProducts() {
+    _box.put('products', _products.map((e) => e.toMap()).toList());
+  }
+
+  void _saveHistory() {
+    _box.put('history', _history.map((e) => e.toMap()).toList());
+  }
 
   List<Product> get products {
     return _products.where((p) {
@@ -51,8 +88,11 @@ class InventoryProvider extends ChangeNotifier {
   void addProduct(String name, String cat, int qty, int thresh) {
     final newId = DateTime.now().millisecondsSinceEpoch.toString();
     _products.add(Product(id: newId, name: name, category: cat, quantity: qty, threshold: thresh));
+    _saveProducts();
+    
     if (qty > 0) {
       _history.add(StockUpdate(id: DateTime.now().millisecondsSinceEpoch.toString(), productId: newId, productName: name, isStockIn: true, amount: qty, date: DateTime.now()));
+      _saveHistory();
     }
     notifyListeners();
   }
@@ -69,6 +109,8 @@ class InventoryProvider extends ChangeNotifier {
           _products[idx].quantity = 0; // Prevent negative stock
         }
       }
+      _saveProducts();
+
       _history.add(StockUpdate(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         productId: productId,
@@ -78,6 +120,8 @@ class InventoryProvider extends ChangeNotifier {
         date: DateTime.now(),
         notes: notes,
       ));
+      _saveHistory();
+
       notifyListeners();
     }
   }
