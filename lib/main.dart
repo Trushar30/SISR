@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'provider.dart';
 import 'widgets.dart';
 import 'screens/home.dart';
 
 void main() {
-  runApp(const SISRApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => InventoryProvider(),
+      child: const SISRApp(),
+    ),
+  );
 }
 
 class SISRApp extends StatelessWidget {

@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../widgets.dart';
+import '../provider.dart';
 
 class Dashboard extends StatelessWidget {
   const Dashboard({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<InventoryProvider>();
+
     return Scaffold(
       appBar: AppBar(title: const Text('Dashboard')),
       body: ListView(
@@ -13,17 +17,23 @@ class Dashboard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: _stat('Total Items', '1,248', Icons.inventory, Colors.blue)),
+              Expanded(child: _stat('Total Items', '${provider.totalItems}', Icons.inventory, Colors.blue)),
               const SizedBox(width: 16),
-              Expanded(child: _stat('Low Stock', '12', Icons.warning, Colors.orange)),
+              Expanded(child: _stat('Low Stock', '${provider.lowStockItems.length}', Icons.warning, Colors.orange)),
             ],
           ),
           const SizedBox(height: 24),
           const Text('Low Stock Alerts', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
-          _lowStockItem('Dell UltraSharp 27"', 2, 5),
-          const SizedBox(height: 8),
-          _lowStockItem('Logitech MX Master 3S', 0, 10),
+          if (provider.lowStockItems.isEmpty)
+            const Text('All stock levels look good!', style: TextStyle(color: textGrey)),
+          for (var p in provider.lowStockItems)
+            Column(
+              children: [
+                _lowStockItem(p.name, p.quantity, p.threshold),
+                const SizedBox(height: 8),
+              ],
+            ),
         ],
       ),
     );
@@ -52,7 +62,7 @@ class Dashboard extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+          Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
           Row(
             children: [
               Text('$qty / $min  ', style: const TextStyle(fontWeight: FontWeight.bold)),

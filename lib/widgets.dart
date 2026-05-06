@@ -41,18 +41,24 @@ class CustomInput extends StatelessWidget {
   final String label;
   final String hint;
   final TextInputType type;
+  final TextEditingController? controller;
+  final void Function(String)? onChanged;
 
-  const CustomInput({super.key, required this.label, required this.hint, this.type = TextInputType.text});
+  const CustomInput({super.key, required this.label, required this.hint, this.type = TextInputType.text, this.controller, this.onChanged});
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-        const SizedBox(height: 6),
+        if (label.isNotEmpty) ...[
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+          const SizedBox(height: 6),
+        ],
         TextField(
+          controller: controller,
           keyboardType: type,
+          onChanged: onChanged,
           decoration: InputDecoration(
             hintText: hint,
             filled: true,

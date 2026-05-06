@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../widgets.dart';
+import '../provider.dart';
+import '../models.dart';
 
 class Products extends StatelessWidget {
   const Products({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final products = context.watch<InventoryProvider>().products;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Inventory')),
       body: ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: 5,
-        itemBuilder: (ctx, i) => _prodItem(i),
+        itemCount: products.length,
+        itemBuilder: (ctx, i) => _prodItem(products[i]),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addProd(context),
@@ -22,19 +27,7 @@ class Products extends StatelessWidget {
     );
   }
 
-  Widget _prodItem(int i) {
-    final list = [
-      {'n': 'Dell Monitor', 'q': 15, 'm': 5},
-      {'n': 'Logitech Mouse', 'q': 0, 'm': 10},
-      {'n': 'MacBook Pro', 'q': 2, 'm': 5},
-      {'n': 'USB-C Cable', 'q': 45, 'm': 20},
-      {'n': 'Office Chair', 'q': 8, 'm': 10},
-    ];
-    final item = list[i];
-    int qty = item['q'] as int;
-    int min = item['m'] as int;
-    String status = qty == 0 ? 'Out' : (qty <= min ? 'Low' : 'Normal');
-
+  Widget _prodItem(Product product) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -42,13 +35,14 @@ class Products extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(item['n'] as String, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          Text(product.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          Text(product.category, style: const TextStyle(color: textGrey, fontSize: 12)),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              StatusBadge(status: status),
-              Text('$qty in stock', style: const TextStyle(fontWeight: FontWeight.bold)),
+              StatusBadge(status: product.status),
+              Text('${product.quantity} in stock', style: const TextStyle(fontWeight: FontWeight.bold)),
             ],
           )
         ],
@@ -57,6 +51,11 @@ class Products extends StatelessWidget {
   }
 
   void _addProd(BuildContext context) {
+    final nameCtrl = TextEditingController();
+    final catCtrl = TextEditingController();
+    final qtyCtrl = TextEditingController();
+    final minCtrl = TextEditingController();
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -68,11 +67,29 @@ class Products extends StatelessWidget {
           children: [
             const Text('Add Product', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
-            const CustomInput(label: 'Name', hint: 'e.g. Mouse'),
+            CustomInput(label: 'Name', hint: 'e.g. Mouse', controller: nameCtrl),
             const SizedBox(height: 12),
-            const CustomInput(label: 'Qty', hint: '0', type: TextInputType.number),
+            CustomInput(label: 'Category', hint: 'e.g. Electronics', controller: catCtrl),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: CustomInput(label: 'Qty', hint: '0', type: TextInputType.number, controller: qtyCtrl)),
+                const SizedBox(width: 16),
+                Expanded(child: CustomInput(label: 'Min Threshold', hint: '5', type: TextInputType.number, controller: minCtrl)),
+              ],
+            ),
             const SizedBox(height: 24),
-            CustomBtn(text: 'Save', onTap: () => Navigator.pop(context)),
+            CustomBtn(
+              text: 'Save',
+              onTap: () {
+                if (nameCtrl.text.isNotEmpty && catCtrl.text.isNotEmpty) {
+                  int q = int.tryParse(qtyCtrl.text) ?? 0;
+                  int m = int.tryParse(minCtrl.text) ?? 0;
+                  context.read<InventoryProvider>().addProduct(nameCtrl.text, catCtrl.text, q, m);
+                  Navigator.pop(context);
+                }
+              },
+            ),
           ],
         ),
       ),
